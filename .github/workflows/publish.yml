@@ -1,0 +1,145 @@
+name: Publish
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      promote_main: ${{ steps.plan.outputs.promote_main }}
+      ref: ${{ steps.plan.outputs.ref }}
+      image: ${{ steps.plan.outputs.image }}
+      sha_tag: ${{ steps.plan.outputs.sha_tag }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - name: Decide what to publish
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          GITHUB_REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          image=$(printf '%s' "ghcr.io/${REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          publish=false
+          promote_main=false
+          ref=""
+          sha_tag=""
+          version=""
+
+          case "$EVENT_NAME" in
+            push)
+              if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+                version="${GITHUB_REF#refs/tags/}"
+                publish=true
+                ref="$SHA"
+              fi
+              ;;
+            workflow_dispatch)
+              if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+                publish=true
+                promote_main=true
+                ref="$SHA"
+                sha_tag="sha-${SHA}"
+              fi
+              ;;
+            workflow_run)
+              tip=$(gh api "repos/${REPOSITORY}/branches/main" --jq .commit.sha)
+              if [[ "$RUN_EVENT" == "push" && "$RUN_CONCLUSION" == "success" && -n "$RUN_HEAD_SHA" && "$RUN_HEAD_SHA" == "$tip" ]]; then
+                publish=true
+                promote_main=true
+                ref="$RUN_HEAD_SHA"
+                sha_tag="sha-${RUN_HEAD_SHA}"
+              fi
+              ;;
+          esac
+
+          {
+            echo "publish=${publish}"
+            echo "promote_main=${promote_main}"
+            echo "ref=${ref}"
+            echo "image=${image}"
+            echo "sha_tag=${sha_tag}"
+            echo "version=${version}"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: guard
+    if: needs.guard.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.guard.outputs.ref }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ needs.guard.outputs.image }}:${{ needs.guard.outputs.version || needs.guard.outputs.sha_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.guard.outputs.ref }}
+            org.opencontainers.image.version=${{ needs.guard.outputs.version || needs.guard.outputs.sha_tag }}
+
+  promote:
+    needs: [guard, build]
+    if: needs.guard.outputs.promote_main == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: publish-promote-main
+      cancel-in-progress: false
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Move :main and :latest to the freshly published image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.guard.outputs.image }}
+          SHA_TAG: ${{ needs.guard.outputs.sha_tag }}
+          EXPECTED: ${{ needs.guard.outputs.ref }}
+        run: |
+          set -euo pipefail
+          tip=$(gh api "repos/${{ github.repository }}/branches/main" --jq .commit.sha)
+          if [ "$tip" != "$EXPECTED" ]; then
+            echo "main moved to $tip while $EXPECTED was building; leaving :main alone."
+            exit 0
+          fi
+          docker buildx imagetools create -t "${IMAGE}:main" -t "${IMAGE}:latest" "${IMAGE}:${SHA_TAG}"

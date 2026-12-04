@@ -1,0 +1,69 @@
+*PPD-Adobe: "4.3"
+*% Linux CUPS PPD for KNAON Y486AP thermal label printer (4x6, 200dpi sGray PWG-Raster)
+*% Derived from verified KNAON Y486AP-AirPrint IPP capabilities.
+*FormatVersion: "4.3"
+*FileVersion: "1.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*FileSystem: False
+*cupsVersion: 2.4
+*cupsModelNumber: 0
+*cupsSNMPSupplies: False
+*cupsLanguages: "en"
+*PCFileName: "KNAON486.PPD"
+*ModelName: "KNAON Y486AP"
+*Product: "(KNAON Y486AP)"
+*ShortNickName: "KNAON Y486AP"
+*Manufacturer: "KNAON"
+*NickName: "KNAON Y486AP PWG Raster"
+*Throughput: 8
+*cupsSingleFile: True
+*cupsFilter2: "image/pwg-raster image/pwg-raster 0 -"
+*cupsMaxCopies: 99
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*OpenUI *ColorModel/Color Mode: PickOne
+*OrderDependency: 10 AnySetup *ColorModel
+*DefaultColorModel: Gray
+*ColorModel Gray/Grayscale: "<</cupsColorSpace 18/cupsBitsPerColor 8/cupsColorOrder 0/cupsCompression 0>>setpagedevice"
+*CloseUI: *ColorModel
+*LandscapeOrientation: Plus90
+*DefaultResolution: 200x200dpi
+*OpenUI *cupsPrintQuality/Quality: PickOne
+*OrderDependency: 10 AnySetup *cupsPrintQuality
+*DefaultcupsPrintQuality: Normal
+*cupsPrintQuality Draft: "<</cupsInteger1 3 /HWResolution[200 200]>>setpagedevice"
+*cupsPrintQuality Normal: "<</cupsInteger1 4 /HWResolution[200 200]>>setpagedevice"
+*cupsPrintQuality High: "<</cupsInteger1 5 /HWResolution[200 200]>>setpagedevice"
+*CloseUI: *cupsPrintQuality
+*cupsBackSide: Normal
+*DefaultOutputOrder: Normal
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: 4x6
+*PageSize 4x6/4 x 6 in: "<</PageSize[288.0000 432.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize 4x4/4 x 4 in: "<</PageSize[288.0000 288.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize 4x8/4 x 8 in: "<</PageSize[288.0000 576.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*CloseUI: *PageSize
+*OpenUI *PageRegion/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: 4x6
+*PageRegion 4x6/4 x 6 in: "<</PageSize[288.0000 432.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion 4x4/4 x 4 in: "<</PageSize[288.0000 288.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion 4x8/4 x 8 in: "<</PageSize[288.0000 576.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*CloseUI: *PageRegion
+*DefaultImageableArea: 4x6
+*DefaultPaperDimension: 4x6
+*PaperDimension 4x6: "288.0000 432.0000"
+*ImageableArea 4x6: "0.0567 0.0567 287.9433 431.9433"
+*PaperDimension 4x4: "288.0000 288.0000"
+*ImageableArea 4x4: "0.0567 0.0567 287.9433 287.9433"
+*PaperDimension 4x8: "288.0000 576.0000"
+*ImageableArea 4x8: "0.0567 0.0567 287.9433 575.9433"
+*OpenUI *MediaType/Media Type: PickOne
+*OrderDependency: 10 AnySetup *MediaType
+*DefaultMediaType: auto
+*MediaType auto/Auto: ""
+*CloseUI: *MediaType

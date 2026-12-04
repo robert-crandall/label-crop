@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# CUPS backend for Label_Crop.
+# Forwards the cropped 4x6 PDF to the target physical CUPS queue with explicit
+# 4x6 media options so incoming iOS Letter/A4 attributes never leak downstream.
+set -euo pipefail
+
+if [[ $# -eq 0 ]]; then
+  echo 'direct labelcrop "Unknown" "Label Crop Forwarding Backend"'
+  exit 0
+fi
+
+if [[ $# -lt 5 || $# -gt 6 ]]; then
+  echo "ERROR: usage: $0 job-id user title copies options [file]" >&2
+  exit 1
+fi
+
+title="${3:-label}"
+copies="${4:-1}"
+src_file="${6:-}"
+
+uri="${DEVICE_URI:-labelcrop://KNAON_Y486AP}"
+target="${uri#labelcrop://}"
+target="${target%%/*}"
+if [[ -z "$target" ]]; then
+  target="KNAON_Y486AP"
+fi
+
+if [[ ! "$copies" =~ ^[1-9][0-9]*$ ]]; then
+  copies="1"
+fi
+
+tmp_file=""
+cleanup() {
+  if [[ -n "$tmp_file" && -f "$tmp_file" ]]; then
+    rm -f "$tmp_file"
+  fi
+}
+trap cleanup EXIT
+
+if [[ -n "$src_file" && "$src_file" != "-" ]]; then
+  input_file="$src_file"
+else
+  tmp_file="$(mktemp /tmp/labelcrop-job-XXXXXX.pdf)"
+  cat > "$tmp_file"
+  input_file="$tmp_file"
+fi
+
+if [[ ! -s "$input_file" ]]; then
+  echo "ERROR: cropped label payload is empty; refusing to forward" >&2
+  exit 1
+fi
+
+echo "INFO: forwarding cropped 4x6 label to ${target} (copies=${copies}, title=${title})" >&2
+lp -h /run/cups/cups.sock \
+  -d "$target" \
+  -n "$copies" \
+  -t "$title" \
+  -o job-sheets=none \
+  -o fit-to-page=false \
+  -o media=na_index-4x6_4x6in \
+  "$input_file" >&2

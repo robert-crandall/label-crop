@@ -1,0 +1,18 @@
+[package]
+name = "label-crop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "AirPrint-compatible US Letter shipping-label auto-cropper CUPS filter"
+
+[lib]
+name = "label_crop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "label-crop"
+path = "src/main.rs"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "pnm"] }
+lopdf = "0.48"
